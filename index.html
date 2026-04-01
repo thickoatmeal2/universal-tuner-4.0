@@ -7,153 +7,155 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    body { font-family: 'Inter', system_ui, sans-serif; }
-    .needle { transition: transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1); }
-    .skin-transition { transition: all 0.4s ease; }
-    .in-tune { animation: pulse 1.6s infinite; }
-    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); } 70% { box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); } }
+    @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+    body { font-family: 'VT323', monospace; }
+    .needle { transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1); }
+    .red-needle { transition: left 0.12s ease-out; }
+    .in-tune { animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); } 50% { box-shadow: 0 0 0 15px rgba(74, 222, 128, 0); } }
   </style>
 </head>
-<body id="body" class="bg-zinc-950 text-white min-h-screen pb-8 skin-transition">
-  <div class="max-w-xl mx-auto px-4 pt-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg">🎸</div>
-        <div>
-          <h1 class="text-3xl font-bold tracking-tight">Chordly</h1>
-          <p class="text-zinc-400 text-sm -mt-1">Tuner</p>
-        </div>
-      </div>
+<body class="bg-zinc-950 text-amber-100 min-h-screen pb-12">
+  <div class="max-w-2xl mx-auto px-4 pt-6">
 
-      <div class="flex items-center gap-4">
-        <!-- Skin Selector (simple & reliable dropdown) -->
-        <div class="flex flex-col">
-          <span class="text-[10px] uppercase tracking-widest text-zinc-500 mb-1">SKIN</span>
-          <select id="skinSelect" onchange="applySkin(this.value)" 
-            class="bg-zinc-900 border border-zinc-700 rounded-2xl px-4 py-2 text-sm focus:outline-none focus:border-emerald-500">
-            <!-- populated by JS -->
-          </select>
-        </div>
-
-        <button onclick="toggleListening()" id="micBtn"
-          class="flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-500 px-6 py-3 rounded-3xl font-semibold transition-all active:scale-95">
-          <i class="fas fa-microphone"></i>
-          <span id="micText" class="text-base">Start Listening</span>
-        </button>
+    <!-- Mode Selector -->
+    <div class="flex justify-center mb-8">
+      <div class="inline-flex bg-zinc-900 rounded-3xl p-1 border border-amber-900">
+        <button onclick="setMode(0)" id="btn0" class="px-6 py-2 rounded-3xl font-bold transition-all">Analog Dial</button>
+        <button onclick="setMode(1)" id="btn1" class="px-6 py-2 rounded-3xl font-bold transition-all">AM/FM Radio</button>
+        <button onclick="setMode(2)" id="btn2" class="px-6 py-2 rounded-3xl font-bold transition-all bg-emerald-600">Digital</button>
       </div>
     </div>
 
     <!-- Instrument & Tuning -->
     <div class="grid grid-cols-2 gap-4 mb-8">
       <div>
-        <label class="block text-xs uppercase tracking-widest text-zinc-500 mb-1.5">Instrument</label>
-        <select id="instrumentSelect" onchange="updateTunings()" 
-          class="w-full bg-zinc-900 border border-zinc-700 rounded-3xl px-5 py-4 text-lg focus:outline-none focus:border-emerald-500">
+        <label class="block text-xs uppercase tracking-widest text-amber-400 mb-1">Instrument</label>
+        <select id="instrumentSelect" onchange="updateTunings()" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-3 text-lg">
         </select>
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-widest text-zinc-500 mb-1.5">Tuning</label>
-        <select id="tuningSelect" onchange="loadTargets()" 
-          class="w-full bg-zinc-900 border border-zinc-700 rounded-3xl px-5 py-4 text-lg focus:outline-none focus:border-emerald-500">
+        <label class="block text-xs uppercase tracking-widest text-amber-400 mb-1">Tuning</label>
+        <select id="tuningSelect" onchange="loadTargets()" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-3 text-lg">
         </select>
       </div>
     </div>
 
-    <!-- Main Display -->
-    <div id="mainDisplay" class="bg-zinc-900 border border-zinc-700 rounded-3xl p-8 shadow-inner skin-transition">
-      <div class="text-center">
-        <div id="noteDisplay" class="text-8xl font-bold tabular-nums tracking-tighter mb-1">—</div>
-        <div id="freqDisplay" class="font-medium text-xl text-emerald-400">— Hz</div>
-      </div>
-
-      <!-- Gauge -->
-      <div class="relative w-72 h-72 mx-auto mt-8 mb-6">
-        <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="82" fill="none" stroke="#27272a" stroke-width="28"/>
-          <circle id="gaugeArc" cx="100" cy="100" r="82" fill="none" 
-            stroke="#10b981" stroke-width="28" stroke-dasharray="515" stroke-dashoffset="257" stroke-linecap="round"/>
-          <line id="needle" x1="100" y1="100" x2="100" y2="28" 
-            stroke="#eab308" stroke-width="7" stroke-linecap="round" class="needle"/>
-        </svg>
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div id="centsDisplay" class="text-6xl font-semibold tabular-nums text-yellow-300">0</div>
+    <!-- ==================== ANALOG DIAL MODE ==================== -->
+    <div id="mode0" class="mode">
+      <div class="bg-gradient-to-br from-amber-900 to-amber-950 p-8 rounded-3xl border-8 border-amber-800 text-center">
+        <div class="relative w-80 h-80 mx-auto">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="#3f2a1e" stroke-width="24"/>
+            <circle id="gaugeArc0" cx="100" cy="100" r="78" fill="none" stroke="#fcd34d" stroke-width="16" stroke-dasharray="490" stroke-dashoffset="245" stroke-linecap="round"/>
+            <line id="needle0" x1="100" y1="100" x2="100" y2="25" stroke="#ff4444" stroke-width="7" stroke-linecap="round" class="needle"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <div id="note0" class="text-7xl font-bold">—</div>
+            <div id="cents0" class="text-5xl text-yellow-300">0</div>
+          </div>
         </div>
       </div>
-      <div id="status" class="text-center font-medium text-lg text-emerald-400">Ready to tune</div>
     </div>
 
-    <!-- Targets -->
+    <!-- ==================== AM/FM RADIO MODE ==================== -->
+    <div id="mode1" class="mode hidden">
+      <div class="bg-black border-8 border-amber-800 p-6 rounded-3xl">
+        <div class="text-center text-amber-400 text-sm mb-2">TUNING SCALE</div>
+        <div class="relative h-28 bg-zinc-950 border border-amber-700 rounded overflow-hidden">
+          <div id="needle1" class="red-needle w-1 bg-red-600 left-1/2 top-2 bottom-2"></div>
+          <div class="absolute inset-0 flex items-center justify-between px-6 text-xs text-amber-400">
+            <span>-50</span><span>-30</span><span>-10</span><span>0</span><span>+10</span><span>+30</span><span>+50</span>
+          </div>
+        </div>
+        <div class="flex justify-between text-xs text-amber-400 mt-1 px-2">
+          <div>FLAT</div>
+          <div id="note1" class="text-4xl font-bold text-white">—</div>
+          <div>SHARP</div>
+        </div>
+        <div id="cents1" class="text-center text-2xl text-yellow-300">0 cents</div>
+      </div>
+    </div>
+
+    <!-- ==================== DIGITAL MODE ==================== -->
+    <div id="mode2" class="mode">
+      <div class="bg-zinc-900 rounded-3xl p-10 text-center border border-emerald-800">
+        <div id="note2" class="text-8xl font-bold tracking-tighter text-white">—</div>
+        <div id="freq2" class="text-emerald-400 text-2xl mt-2">— Hz</div>
+        <div id="cents2" class="text-6xl font-bold text-yellow-300 mt-6">0</div>
+        <div class="text-xs uppercase tracking-widest text-zinc-400">CENTS</div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div id="status" class="text-center text-emerald-400 text-xl mt-6 font-bold">READY — PLAY A STRING</div>
+
+    <!-- Target Strings -->
     <div class="mt-10">
-      <p class="uppercase text-xs tracking-widest text-zinc-500 mb-4 px-1">Target Notes</p>
-      <div id="targetsList" class="grid grid-cols-2 gap-3"></div>
+      <p class="uppercase text-xs tracking-widest text-amber-400 mb-4">TARGET STRINGS</p>
+      <div id="targetsList" class="grid grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- Mic Button -->
+    <div class="fixed bottom-8 left-1/2 -translate-x-1/2">
+      <button onclick="toggleListening()" id="micBtn"
+        class="bg-red-600 hover:bg-red-500 text-white px-10 py-4 rounded-2xl font-bold text-xl flex items-center gap-4 shadow-2xl">
+        <i class="fas fa-microphone"></i>
+        <span id="micText">START LISTENING</span>
+      </button>
     </div>
   </div>
 
   <script>
-    // Skins definition
-    const SKINS = {
-      classic: { name: "Classic Dark", icon: "🌑", body: "bg-zinc-950", display: "bg-zinc-900 border-zinc-700", gauge: "#10b981", needle: "#eab308", cents: "#fde047" },
-      neon:   { name: "Neon Glow",    icon: "🌈", body: "bg-black",      display: "bg-zinc-950 border-cyan-400",   gauge: "#67e8f9", needle: "#22d3ee", cents: "#67e8f9" },
-      retro:  { name: "Retro Wood",   icon: "🪵", body: "bg-amber-950",  display: "bg-amber-900 border-amber-700", gauge: "#fcd34d", needle: "#fbbf24", cents: "#fcd34d" },
-      ocean:  { name: "Ocean",        icon: "🌊", body: "bg-slate-950",  display: "bg-slate-900 border-sky-500",   gauge: "#0ea5e9", needle: "#38bdf8", cents: "#bae6fd" },
-      purple: { name: "Electric Purple", icon: "⚡", body: "bg-violet-950", display: "bg-violet-900 border-violet-500", gauge: "#d946ef", needle: "#c026d3", cents: "#e0bbff" }
-    };
+    let currentMode = 2; // 0 = Analog, 1 = AM/FM, 2 = Digital
 
-    let currentSkinKey = "classic";
-
-    function applySkin(skinKey) {
-      const skin = SKINS[skinKey];
-      if (!skin) return;
-
-      currentSkinKey = skinKey;
-
-      document.getElementById("body").className = `${skin.body} text-white min-h-screen pb-8 skin-transition`;
-      document.getElementById("mainDisplay").className = `${skin.display} rounded-3xl p-8 shadow-inner skin-transition`;
-
-      document.getElementById("gaugeArc").setAttribute("stroke", skin.gauge);
-      document.getElementById("needle").setAttribute("stroke", skin.needle);
-      document.getElementById("centsDisplay").style.color = skin.cents;
-
-      // Save choice
-      localStorage.setItem("chordlySkin", skinKey);
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode').forEach(m => m.classList.add('hidden'));
+      document.getElementById(`mode${mode}`).classList.remove('hidden');
+      
+      // Highlight active button
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById(`btn${i}`);
+        if (i === mode) btn.classList.add('bg-emerald-600');
+        else btn.classList.remove('bg-emerald-600');
+      }
     }
 
-    // ==================== Tuner Logic (same as before) ====================
+    // ==================== INSTRUMENTS & TUNINGS ====================
     const INSTRUMENTS = {
       guitar: { name: "Guitar", tunings: {
-        "Standard": ["E2", "A2", "D3", "G3", "B3", "E4"],
-        "Open A": ["E2", "A2", "C#3", "E3", "A3", "E4"],
-        "Open D": ["D2", "A2", "D3", "F#3", "A3", "D4"],
-        "Open E": ["E2", "B2", "E3", "G#3", "B3", "E4"],
-        "Drop D": ["D2", "A2", "D3", "G3", "B3", "E4"],
-        "DADGAD": ["D2", "A2", "D3", "G3", "A3", "D4"]
+        "Standard": ["E2","A2","D3","G3","B3","E4"],
+        "Open A": ["E2","A2","C#3","E3","A3","E4"],
+        "Open D": ["D2","A2","D3","F#3","A3","D4"],
+        "Open E": ["E2","B2","E3","G#3","B3","E4"],
+        "Drop D": ["D2","A2","D3","G3","B3","E4"],
+        "DADGAD": ["D2","A2","D3","G3","A3","D4"]
       }},
-      violin: { name: "Violin", tunings: { "Standard": ["G3", "D4", "A4", "E5"] }},
-      cello:  { name: "Cello", tunings: { "Standard": ["C2", "G2", "D3", "A3"] }},
-      ukulele:{ name: "Ukulele", tunings: { "Standard": ["G4", "C4", "E4", "A4"] }},
-      bass:   { name: "Bass Guitar", tunings: { "Standard": ["E1", "A1", "D2", "G2"] }},
-      chromatic: { name: "Chromatic", tunings: { "Any Note": [] }}
+      violin: { name: "Violin", tunings: { "Standard": ["G3","D4","A4","E5"] }},
+      cello:  { name: "Cello", tunings: { "Standard": ["C2","G2","D3","A3"] }},
+      ukulele:{ name: "Ukulele", tunings: { "Standard": ["G4","C4","E4","A4"] }},
+      bass:   { name: "Bass", tunings: { "Standard": ["E1","A1","D2","G2"] }},
+      chromatic: { name: "Chromatic", tunings: { "Any": [] }}
     };
 
-    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 
     function freqToNote(freq) {
-      if (freq <= 0) return { note: "—", cents: 0 };
+      if (freq <= 0) return { note: "—", cents: 0, freq: freq };
       const h = Math.round(12 * Math.log2(freq / 440));
       const octave = 4 + Math.floor(h / 12);
       const noteIdx = (9 + h) % 12;
       const targetFreq = 440 * Math.pow(2, h / 12);
       const cents = Math.round(1200 * Math.log2(freq / targetFreq));
-      return { note: `${NOTES[noteIdx]}${octave}`, cents };
+      return { note: `${NOTES[noteIdx]}${octave}`, cents, freq: freq.toFixed(1) };
     }
 
     function noteToFreq(note) {
-      const noteName = note.slice(0, -1);
-      const octave = parseInt(note.slice(-1));
-      const idx = NOTES.indexOf(noteName);
-      return 440 * Math.pow(2, (idx - 9 + 12 * (octave - 4)) / 12);
+      const n = note.slice(0,-1);
+      const o = parseInt(note.slice(-1));
+      const idx = NOTES.indexOf(n);
+      return 440 * Math.pow(2, (idx - 9 + 12*(o-4)) / 12);
     }
 
     let audioContext, scriptProcessor, stream;
@@ -161,110 +163,111 @@
     let currentTargets = [];
 
     function populateInstruments() {
-      const select = document.getElementById("instrumentSelect");
-      select.innerHTML = Object.keys(INSTRUMENTS).map(key => 
-        `<option value="${key}">${INSTRUMENTS[key].name}</option>`
+      const sel = document.getElementById("instrumentSelect");
+      sel.innerHTML = Object.keys(INSTRUMENTS).map(k => 
+        `<option value="${k}">${INSTRUMENTS[k].name}</option>`
       ).join("");
     }
 
     function updateTunings() {
-      const instrKey = document.getElementById("instrumentSelect").value;
-      const tuningSelect = document.getElementById("tuningSelect");
-      const tunings = INSTRUMENTS[instrKey].tunings;
-      tuningSelect.innerHTML = Object.keys(tunings).map(t => 
+      const instr = document.getElementById("instrumentSelect").value;
+      const sel = document.getElementById("tuningSelect");
+      sel.innerHTML = Object.keys(INSTRUMENTS[instr].tunings).map(t => 
         `<option value="${t}">${t}</option>`
       ).join("");
       loadTargets();
     }
 
     function loadTargets() {
-      const instrKey = document.getElementById("instrumentSelect").value;
-      const tuningName = document.getElementById("tuningSelect").value;
-      currentTargets = INSTRUMENTS[instrKey].tunings[tuningName] || [];
+      const instr = document.getElementById("instrumentSelect").value;
+      const tuning = document.getElementById("tuningSelect").value;
+      currentTargets = INSTRUMENTS[instr].tunings[tuning] || [];
       
       const container = document.getElementById("targetsList");
       container.innerHTML = currentTargets.map(note => `
-        <div id="card-${note}" class="bg-zinc-900 border border-zinc-700 rounded-3xl p-5 text-center transition-all">
-          <div class="text-4xl font-semibold mb-1">${note}</div>
-          <div id="status-${note}" class="text-xs font-medium text-zinc-400">—</div>
+        <div id="card-${note}" class="bg-zinc-900 border border-zinc-700 rounded-2xl p-5 text-center transition-all">
+          <div class="text-3xl font-bold">${note}</div>
+          <div id="status-${note}" class="text-xs text-zinc-400 mt-1">—</div>
         </div>
-      `).join("") || `<div class="col-span-2 text-center py-12 text-zinc-500">Play any note</div>`;
+      `).join("") || `<div class="col-span-3 text-center py-8 text-zinc-500">Play any note</div>`;
     }
 
     function detectPitch(buffer) {
       const SIZE = buffer.length;
-      let bestOffset = -1, bestCorrelation = 0, rms = 0;
-      for (let i = 0; i < SIZE; i++) rms += buffer[i] * buffer[i];
-      rms = Math.sqrt(rms / SIZE);
+      let best = -1, corr = 0, rms = 0;
+      for (let i = 0; i < SIZE; i++) rms += buffer[i]*buffer[i];
+      rms = Math.sqrt(rms/SIZE);
       if (rms < 0.015) return 0;
 
-      for (let offset = Math.floor(SIZE * 0.02); offset < SIZE * 0.45; offset++) {
-        let correlation = 0;
-        for (let i = 0; i < SIZE - offset; i++) {
-          correlation += Math.abs(buffer[i] - buffer[i + offset]);
-        }
-        correlation = 1 - (correlation / (SIZE - offset));
-        if (correlation > bestCorrelation) {
-          bestCorrelation = correlation;
-          bestOffset = offset;
-        }
+      for (let offset = Math.floor(SIZE*0.02); offset < SIZE*0.45; offset++) {
+        let sum = 0;
+        for (let i = 0; i < SIZE-offset; i++) sum += Math.abs(buffer[i] - buffer[i+offset]);
+        const c = 1 - (sum / (SIZE-offset));
+        if (c > corr) { corr = c; best = offset; }
       }
-      return bestCorrelation > 0.28 ? audioContext.sampleRate / bestOffset : 0;
+      return corr > 0.28 ? audioContext.sampleRate / best : 0;
     }
 
     function startAudio() {
-      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }})
         .then(s => {
           stream = s;
           audioContext = new (window.AudioContext || window.webkitAudioContext)();
           const source = audioContext.createMediaStreamSource(stream);
           scriptProcessor = audioContext.createScriptProcessor(2048, 1, 1);
 
-          scriptProcessor.onaudioprocess = (e) => {
-            const input = e.inputBuffer.getChannelData(0);
-            const freq = detectPitch(input);
-            
-            if (freq > 60 && freq < 2000) {
-              const { note, cents } = freqToNote(freq);
-              document.getElementById("noteDisplay").textContent = note;
-              document.getElementById("freqDisplay").textContent = `${freq.toFixed(1)} Hz`;
+          scriptProcessor.onaudioprocess = e => {
+            const freq = detectPitch(e.inputBuffer.getChannelData(0));
+            if (freq < 60 || freq > 2000) return;
 
-              const clamped = Math.max(-50, Math.min(50, cents));
-              const degrees = clamped * 1.8;
-              document.getElementById("needle").setAttribute("transform", `rotate(${degrees} 100 100)`);
-              document.getElementById("centsDisplay").textContent = cents >= 0 ? `+${cents}` : cents;
+            const data = freqToNote(freq);
 
-              if (currentTargets.length > 0) {
-                let closest = currentTargets[0];
-                let minDiff = Infinity;
-                currentTargets.forEach(t => {
-                  const diff = Math.abs(freq - noteToFreq(t));
-                  if (diff < minDiff) { minDiff = diff; closest = t; }
-                });
+            // Update all three displays
+            document.getElementById("note0").textContent = data.note;
+            document.getElementById("cents0").textContent = data.cents;
+            document.getElementById("note1").textContent = data.note;
+            document.getElementById("cents1").textContent = data.cents + " cents";
+            document.getElementById("note2").textContent = data.note;
+            document.getElementById("freq2").textContent = data.freq + " Hz";
+            document.getElementById("cents2").textContent = data.cents;
 
-                currentTargets.forEach(t => {
-                  const card = document.getElementById(`card-${t}`);
-                  const statusEl = document.getElementById(`status-${t}`);
-                  if (t === closest) {
-                    card.classList.add('border-emerald-500', 'in-tune');
-                    statusEl.textContent = Math.abs(cents) < 8 ? "IN TUNE" : "CLOSE";
-                    statusEl.className = Math.abs(cents) < 8 ? "text-xs font-medium text-emerald-400" : "text-xs font-medium text-yellow-400";
-                  } else {
-                    card.classList.remove('border-emerald-500', 'in-tune');
-                    statusEl.textContent = "—";
-                    statusEl.className = "text-xs font-medium text-zinc-400";
-                  }
-                });
-              }
+            // Analog needle
+            const angle = data.cents * 1.8;
+            document.getElementById("needle0").setAttribute("transform", `rotate(${angle} 100 100)`);
+
+            // AM/FM horizontal needle
+            const percent = Math.max(0, Math.min(100, (data.cents + 50) / 1));
+            document.getElementById("needle1").style.left = `${percent}%`;
+
+            // Highlight targets
+            if (currentTargets.length > 0) {
+              let closest = currentTargets[0];
+              let minD = Infinity;
+              currentTargets.forEach(t => {
+                const d = Math.abs(freq - noteToFreq(t));
+                if (d < minD) { minD = d; closest = t; }
+              });
+
+              currentTargets.forEach(t => {
+                const card = document.getElementById(`card-${t}`);
+                const st = document.getElementById(`status-${t}`);
+                if (t === closest) {
+                  card.classList.add('border-emerald-500', 'in-tune');
+                  st.textContent = Math.abs(data.cents) < 8 ? "IN TUNE" : "CLOSE";
+                } else {
+                  card.classList.remove('border-emerald-500', 'in-tune');
+                  st.textContent = "—";
+                }
+              });
             }
           };
 
           source.connect(scriptProcessor);
           scriptProcessor.connect(audioContext.destination);
           isListening = true;
-          document.getElementById("micText").innerHTML = `<i class="fas fa-pause"></i> Listening`;
+          document.getElementById("micText").innerHTML = `● TUNING`;
         })
-        .catch(() => alert("Microphone permission required to use the tuner."));
+        .catch(() => alert("Microphone access required"));
     }
 
     function toggleListening() {
@@ -272,29 +275,17 @@
         if (stream) stream.getTracks().forEach(t => t.stop());
         if (scriptProcessor) scriptProcessor.disconnect();
         isListening = false;
-        document.getElementById("micText").innerHTML = `<i class="fas fa-microphone"></i> Start Listening`;
+        document.getElementById("micText").innerHTML = `START LISTENING`;
       } else {
         startAudio();
       }
     }
 
-    // Init everything
+    // Initialize
     window.onload = () => {
-      // Populate instrument dropdown
       populateInstruments();
       updateTunings();
-
-      // Populate skin dropdown
-      const skinSelect = document.getElementById("skinSelect");
-      skinSelect.innerHTML = Object.keys(SKINS).map(key => {
-        const s = SKINS[key];
-        return `<option value="${key}">${s.icon} ${s.name}</option>`;
-      }).join("");
-
-      // Load saved skin or default
-      const savedSkin = localStorage.getItem("chordlySkin") || "classic";
-      skinSelect.value = savedSkin;
-      applySkin(savedSkin);
+      setMode(2); // Start with Digital
     };
   </script>
 </body>
